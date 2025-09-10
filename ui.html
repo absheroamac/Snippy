@@ -1,23 +1,109 @@
 <!DOCTYPE html>
 <html>
+  <head>
+    <style>
+      body {
+        font-family: Inter, sans-serif;
+        padding: 16px;
+        background: #fff;
+        color: #111;
+      }
+      h2 {
+        margin: 0 0 16px 0;
+        font-size: 18px;
+        font-weight: 700;
+      }
+      label {
+        font-size: 13px;
+        font-weight: 600;
+        margin-bottom: 4px;
+        display: block;
+      }
+      textarea,
+      input {
+        width: 100%;
+        border: 1px solid #e0e0e0;
+        border-radius: 8px;
+        padding: 8px;
+        font-size: 13px;
+        margin-bottom: 12px;
+        background: #f8f9fa;
+      }
+      textarea[readonly] {
+        color: #777;
+      }
+      button {
+        width: 100%;
+        background: #0d99ff;
+        color: white;
+        padding: 10px 16px;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      button:hover {
+        background: #0077cc;
+      }
+      #status {
+        font-size: 12px;
+        margin-top: 10px;
+      }
+      .slider-container {
+        margin: 16px 0;
+      }
+      input[type="range"] {
+        width: 100%;
+      }
+      .tone-labels {
+        display: flex;
+        justify-content: space-between;
+        font-size: 12px;
+        color: #555;
+        margin-top: 4px;
+      }
+    </style>
+  </head>
   <body>
-    <div style="font-family: sans-serif; padding: 1em">
-      <h3>AI Text Replacer</h3>
-      <label>Selected Text:</label><br />
-      <textarea id="inputText" rows="2" style="width: 100%"></textarea
-      ><br /><br />
+    <h2>Snippy</h2>
 
-      <label>Prompt:</label><br />
-      <input id="prompt" type="text" style="width: 100%" /><br /><br />
+    <label>Your Text</label>
+    <textarea id="inputText" rows="2" readonly>Nothing Selected</textarea>
 
-      <button id="replace">Replace</button>
-      <p id="status"></p>
+    <label>About what</label>
+    <textarea
+      id="prompt"
+      rows="2"
+      placeholder="Type what you want here..."
+    ></textarea>
+
+    <div class="slider-container">
+      <input type="range" id="tone" min="0" max="4" step="1" value="0" />
+      <div class="tone-labels">
+        <span>Professional</span>
+        <span>Neutral</span>
+        <span>Playful</span>
+      </div>
     </div>
+
+    <button id="replace">Replace Text</button>
+    <p id="status"></p>
 
     <script>
       const inputEl = document.getElementById("inputText");
       const promptEl = document.getElementById("prompt");
       const statusEl = document.getElementById("status");
+      const toneEl = document.getElementById("tone");
+
+      // Tone system messages
+      const tonePrompts = [
+        "Write in a clear, concise, and professional tone suitable for business communication.",
+        "Write in a warm, approachable, and conversational tone that feels natural.",
+        "Write in a straightforward and neutral tone without emotional coloring.",
+        "Write in a confident, benefit-focused tone designed to persuade and attract.",
+        "Write in a fun, casual, and creative tone with light humor or flair.",
+      ];
 
       // Receive selected text
       onmessage = (event) => {
@@ -27,10 +113,18 @@
         }
       };
 
-      // Replace button
+      // Replace button action
       document.getElementById("replace").onclick = async () => {
         const inputText = inputEl.value;
         const prompt = promptEl.value;
+        const toneIndex = toneEl.value;
+        const systemMsg = tonePrompts[toneIndex];
+
+        if (!inputText || inputText === "Nothing Selected") {
+          statusEl.innerText = "❌ Please select a text layer first.";
+          return;
+        }
+
         statusEl.innerText = "Generating...";
 
         try {
@@ -40,16 +134,12 @@
               method: "POST",
               headers: {
                 "Content-Type": "application/json",
-                Authorization: "Bearer API-KEY",
+                Authorization: "Bearer YOUR_API_KEY",
               },
               body: JSON.stringify({
                 model: "gpt-4o-mini",
                 messages: [
-                  {
-                    role: "system",
-                    content:
-                      "You are a text generator. Match the exact character length of the input.",
-                  },
+                  { role: "system", content: systemMsg },
                   {
                     role: "user",
                     content: `Input text (length ${inputText.length}): "${inputText}". 
@@ -66,9 +156,7 @@ Generate replacement text of exactly ${inputText.length} characters.`,
           const newText = data.choices[0].message.content.trim();
 
           parent.postMessage(
-            {
-              pluginMessage: { type: "replace-text", newText },
-            },
+            { pluginMessage: { type: "replace-text", newText } },
             "*"
           );
 

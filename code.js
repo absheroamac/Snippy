@@ -1,5 +1,5 @@
 // code.js
-figma.showUI(__html__, { width: 400, height: 300 });
+figma.showUI(__html__, { width: 360, height: 420 });
 
 // Send selected text to UI
 figma.on("selectionchange", () => {
@@ -8,6 +8,11 @@ figma.on("selectionchange", () => {
     figma.ui.postMessage({
       type: "selected-text",
       text: selection.characters,
+    });
+  } else {
+    figma.ui.postMessage({
+      type: "selected-text",
+      text: "Nothing Selected",
     });
   }
 });

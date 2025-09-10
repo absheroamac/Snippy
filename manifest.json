@@ -1,5 +1,5 @@
 {
-  "name": "AI Text Replacer",
+  "name": "Snippy",
   "id": "ai-text-replacer",
   "api": "1.0.0",
   "main": "code.js",
