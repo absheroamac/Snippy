@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html>
+  <body>
+    <div style="font-family: sans-serif; padding: 1em">
+      <h3>AI Text Replacer</h3>
+      <label>Selected Text:</label><br />
+      <textarea id="inputText" rows="2" style="width: 100%"></textarea
+      ><br /><br />
+
+      <label>Prompt:</label><br />
+      <input id="prompt" type="text" style="width: 100%" /><br /><br />
+
+      <button id="replace">Replace</button>
+      <p id="status"></p>
+    </div>
+
+    <script>
+      const inputEl = document.getElementById("inputText");
+      const promptEl = document.getElementById("prompt");
+      const statusEl = document.getElementById("status");
+
+      // Receive selected text
+      onmessage = (event) => {
+        const msg = event.data.pluginMessage;
+        if (msg.type === "selected-text") {
+          inputEl.value = msg.text;
+        }
+      };
+
+      // Replace button
+      document.getElementById("replace").onclick = async () => {
+        const inputText = inputEl.value;
+        const prompt = promptEl.value;
+        statusEl.innerText = "Generating...";
+
+        try {
+          const response = await fetch(
+            "https://api.openai.com/v1/chat/completions",
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: "Bearer API-KEY",
+              },
+              body: JSON.stringify({
+                model: "gpt-4o-mini",
+                messages: [
+                  {
+                    role: "system",
+                    content:
+                      "You are a text generator. Match the exact character length of the input.",
+                  },
+                  {
+                    role: "user",
+                    content: `Input text (length ${inputText.length}): "${inputText}". 
+Prompt: ${prompt}.
+Generate replacement text of exactly ${inputText.length} characters.`,
+                  },
+                ],
+                temperature: 0.7,
+              }),
+            }
+          );
+
+          const data = await response.json();
+          const newText = data.choices[0].message.content.trim();
+
+          parent.postMessage(
+            {
+              pluginMessage: { type: "replace-text", newText },
+            },
+            "*"
+          );
+
+          statusEl.innerText = "✅ Replaced!";
+        } catch (err) {
+          console.error(err);
+          statusEl.innerText = "❌ Error generating text";
+        }
+      };
+    </script>
+  </body>
+</html>

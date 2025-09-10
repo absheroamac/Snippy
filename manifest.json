@@ -1,0 +1,8 @@
+{
+  "name": "AI Text Replacer",
+  "id": "ai-text-replacer",
+  "api": "1.0.0",
+  "main": "code.js",
+  "ui": "ui.html",
+  "editorType": ["figma"]
+}
